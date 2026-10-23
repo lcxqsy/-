@@ -1,0 +1,17 @@
+# 虚拟环境
+.venv/
+venv/
+
+# Python 缓存
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# IDE
+.idea/
+
+# 隧道工具（临时下载，无需提交）
+cloudflared.exe
+
+# 本地密钥（不要提交真实 API Key）
+.streamlit/secrets.toml
