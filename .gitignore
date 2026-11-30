@@ -1,0 +1,12 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# IDE
+.idea/
+.vscode/
+
+# Streamlit 密钥 —— 千万不要提交到公开仓库！
+.streamlit/secrets.toml
