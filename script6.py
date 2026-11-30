@@ -233,59 +233,17 @@ def _vision_ocr(base_url, api_key, model, img_bytes, timeout=180):
     return _chat_vision(base_url, api_key, model, OCR_PROMPT, img_b64, timeout)
 
 
-_paddle = None
-
-
-def _get_paddle():
-    """惰性加载 PaddleOCR（依赖较重，仅本地 OCR 模式需要）。"""
-    global _paddle
-    if _paddle is None:
-        try:
-            from paddleocr import PaddleOCR
-        except ImportError:
-            raise RuntimeError(
-                "未安装 PaddleOCR。请先运行 `pip install -r requirements-ocr.txt`，"
-                "或在侧边栏把识别方式改为「视觉大模型」。"
-            )
-        _paddle = PaddleOCR(use_angle_cls=True, lang="ch", show_log=False)
-    return _paddle
-
-
-def _paddle_ocr(img_bytes):
-    """本地 PaddleOCR 识别图片文字，拼接成一段文本。"""
-    ocr = _get_paddle()
-    from PIL import Image
-    import numpy as np
-
-    img = np.array(Image.open(BytesIO(img_bytes)).convert("RGB"))
-    result = ocr.ocr(img, cls=True)
-    lines = []
-    if result:
-        for page in result:
-            if not page:
-                continue
-            for item in page:
-                text = item[1][0] if isinstance(item, list) and len(item) >= 2 else ""
-                if text:
-                    lines.append(str(text))
-    return "\n".join(lines)
-
-
-def image_to_text(img_bytes, engine, base_url, api_key, model):
-    """把一张图片识别成文字。engine 为「视觉大模型」或「本地 PaddleOCR」。"""
-    if engine == "本地 PaddleOCR":
-        return _paddle_ocr(img_bytes)
+def image_to_text(img_bytes, base_url, api_key, model):
+    """把一张图片识别成文字（视觉大模型）。"""
     if not api_key:
-        raise RuntimeError(
-            "视觉模式需要 API Key：请在侧边栏填写视觉模型配置，或改用「本地 PaddleOCR」。"
-        )
+        raise RuntimeError("视觉识别需要 API Key：请在侧边栏填写视觉模型配置。")
     return _vision_ocr(base_url, api_key, model, img_bytes)
 
 
-def extract_pdf_text(file_bytes, engine, base_url, api_key, model, min_chars=20):
+def extract_pdf_text(file_bytes, base_url, api_key, model, min_chars=20):
     """解析 PDF，返回 [(页码, 文字), ...]。
 
-    文字版 PDF 直接抽文字；扫描版（某页文字过短）渲染成图片交给 OCR/视觉识别。
+    文字版 PDF 直接抽文字；扫描版（某页文字过短）渲染成图片交给视觉模型识别。
     """
     try:
         import fitz  # PyMuPDF
@@ -299,10 +257,10 @@ def extract_pdf_text(file_bytes, engine, base_url, api_key, model, min_chars=20)
         if len(text) >= min_chars:
             results.append((idx, text))
         else:
-            # 疑似扫描页：渲染成 PNG 交给识别引擎
+            # 疑似扫描页：渲染成 PNG 交给视觉模型识别
             pix = page.get_pixmap(dpi=200)
             ocr_text = image_to_text(
-                pix.tobytes("png"), engine, base_url, api_key, model
+                pix.tobytes("png"), base_url, api_key, model
             ).strip()
             if ocr_text:
                 results.append((idx, ocr_text))
@@ -482,33 +440,24 @@ with st.sidebar:
         )
 
     st.divider()
-    st.subheader("🖼️ 图片识别")
-    engine = st.selectbox(
-        "识别方式",
-        ["视觉大模型", "本地 PaddleOCR"],
-        help="图片 / 扫描版 PDF 的文字识别方式。视觉大模型识别准，但需支持图片的模型（DeepSeek 不支持）。",
-    )
-
-    if engine == "视觉大模型":
-        _v_key = _secret("VISION_API_KEY", "")
-        if _v_key:
-            st.success("已使用服务器配置的视觉 API Key")
-            v_base_url = _secret("VISION_BASE_URL", base_url)
-            v_api_key = _v_key
-            v_model = _secret("VISION_MODEL", "qwen-vl-plus")
-        else:
-            st.caption("DeepSeek 不支持图片，请改用通义千问 VL / GPT-4o / GLM-4V 等")
-            v_base_url = st.text_input(
-                "视觉 API 地址",
-                value=_secret("VISION_BASE_URL", base_url),
-            )
-            v_api_key = st.text_input("视觉 API Key", value="", type="password")
-            v_model = st.text_input(
-                "视觉模型名",
-                value=_secret("VISION_MODEL", "qwen-vl-plus"),
-            )
+    st.subheader("🖼️ 图片识别（视觉大模型）")
+    _v_key = _secret("VISION_API_KEY", "")
+    if _v_key:
+        st.success("已使用服务器配置的视觉 API Key")
+        v_base_url = _secret("VISION_BASE_URL", base_url)
+        v_api_key = _v_key
+        v_model = _secret("VISION_MODEL", "qwen-vl-plus")
     else:
-        v_base_url, v_api_key, v_model = base_url, api_key, model
+        st.caption("DeepSeek 不支持图片，请改用通义千问 VL / GPT-4o / GLM-4V 等")
+        v_base_url = st.text_input(
+            "视觉 API 地址",
+            value=_secret("VISION_BASE_URL", base_url),
+        )
+        v_api_key = st.text_input("视觉 API Key", value="", type="password")
+        v_model = st.text_input(
+            "视觉模型名",
+            value=_secret("VISION_MODEL", "qwen-vl-plus"),
+        )
 
 # ---------- 主区域：上传 + 生成 ----------
 uploaded = st.file_uploader(
@@ -516,7 +465,7 @@ uploaded = st.file_uploader(
     type=["pptx", "pdf", "png", "jpg", "jpeg", "webp", "bmp"],
     accept_multiple_files=True,
     help="可一次上传多个文件，会合并处理。旧版 .ppt 请先用 WPS/Office 另存为 .pptx；"
-         "图片和扫描版 PDF 会按侧边栏选择的方式识别文字。",
+         "图片和扫描版 PDF 会用视觉大模型识别文字。",
 )
 
 if uploaded:
@@ -533,12 +482,12 @@ if uploaded:
                 verb = "解析出"
             elif ext == ".pdf":
                 slides = extract_pdf_text(
-                    f.getvalue(), engine, v_base_url, v_api_key, v_model
+                    f.getvalue(), v_base_url, v_api_key, v_model
                 )
                 verb = "解析出"
             elif ext in IMG_EXTS:
                 text = image_to_text(
-                    f.getvalue(), engine, v_base_url, v_api_key, v_model
+                    f.getvalue(), v_base_url, v_api_key, v_model
                 )
                 slides = [(1, text)] if text.strip() else []
                 verb = "识别出"

@@ -1,4 +1,0 @@
-# 可选依赖：本地 OCR 识别图片 / 扫描版 PDF 用（依赖较大，云端默认不装）。
-# 只有在侧边栏选择「本地 PaddleOCR」时才需要安装。
-paddleocr
-paddlepaddle

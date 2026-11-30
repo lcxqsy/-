@@ -15,7 +15,7 @@ streamlit run script6.py
 
 浏览器打开 http://localhost:8501，左侧填 API Key（默认 DeepSeek）后上传课件即可。
 
-> 图片 / 扫描版 PDF 需要「视觉大模型」或本地 OCR 识别，见下方配置。
+> 图片 / 扫描版 PDF 需要用视觉大模型识别，见下方配置。
 
 ## 配置 API Key（可选）
 
@@ -34,8 +34,6 @@ VISION_MODEL = "qwen-vl-plus"
 ```
 
 配好后访客无需自己填 Key；不配则访客在页面自己填。
-
-> 本地 OCR（PaddleOCR，免费不耗 API）：`pip install -r requirements-ocr.txt`，然后在侧边栏把「图片识别方式」改成「本地 PaddleOCR」。
 
 ## 部署到公网（Streamlit Cloud）
 
@@ -58,4 +56,4 @@ VISION_MODEL = "qwen-vl-plus"
 ## 说明
 
 - 只支持 `.pptx`（旧版 `.ppt` 请先另存为 `.pptx`）
-- 图片识别：默认用视觉大模型；也可用本地 PaddleOCR（依赖较大，云端默认不装）
+- 图片识别：用视觉大模型（需支持图片的模型，如通义千问 VL）
