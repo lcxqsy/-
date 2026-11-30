@@ -417,6 +417,12 @@ st.markdown(
     <style>
     /* 页面背景渐变 */
     .stApp { background: linear-gradient(135deg, #f8faff 0%, #fdf2f8 100%); }
+
+    /* 去除 Streamlit 运行时页面变淡（强制保持不透明） */
+    [data-testid="stAppViewContainer"], [data-testid="stAppViewContainer"] .block-container,
+    .block-container, .stApp {
+        opacity: 1 !important;
+    }
     html, body, .stApp { font-family: "PingFang SC","Microsoft YaHei","Segoe UI",sans-serif; }
 
     /* 主标题更醒目 */
