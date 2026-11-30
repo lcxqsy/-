@@ -30,7 +30,7 @@ LLM_MODEL = "deepseek-chat"
 # 视觉模型（图片 / 扫描 PDF 识别；DeepSeek 不支持图片，需换视觉模型）
 VISION_BASE_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1"
 VISION_API_KEY = "sk-你的视觉模型key"
-VISION_MODEL = "qwen-vl-plus"
+VISION_MODEL = "qwen3-vl-plus"
 ```
 
 配好后访客无需自己填 Key；不配则访客在页面自己填。
@@ -49,7 +49,7 @@ VISION_MODEL = "qwen-vl-plus"
 | ---- | -------- | ------ |
 | DeepSeek | https://api.deepseek.com | deepseek-chat |
 | 通义千问（文本） | https://dashscope.aliyuncs.com/compatible-mode/v1 | qwen-plus |
-| 通义千问（视觉） | https://dashscope.aliyuncs.com/compatible-mode/v1 | qwen-vl-plus |
+| 通义千问（视觉） | https://dashscope.aliyuncs.com/compatible-mode/v1 | qwen3-vl-plus |
 | Moonshot Kimi | https://api.moonshot.cn/v1 | moonshot-v1-8k |
 | OpenAI | https://api.openai.com/v1 | gpt-4o-mini |
 

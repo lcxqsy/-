@@ -446,7 +446,7 @@ with st.sidebar:
         st.success("已使用服务器配置的视觉 API Key")
         v_base_url = _secret("VISION_BASE_URL", base_url)
         v_api_key = _v_key
-        v_model = _secret("VISION_MODEL", "qwen-vl-plus")
+        v_model = _secret("VISION_MODEL", "qwen3-vl-plus")
     else:
         st.caption("DeepSeek 不支持图片，请改用通义千问 VL / GPT-4o / GLM-4V 等")
         v_base_url = st.text_input(
@@ -456,7 +456,7 @@ with st.sidebar:
         v_api_key = st.text_input("视觉 API Key", value="", type="password")
         v_model = st.text_input(
             "视觉模型名",
-            value=_secret("VISION_MODEL", "qwen-vl-plus"),
+            value=_secret("VISION_MODEL", "qwen3-vl-plus"),
         )
 
 # ---------- 主区域：上传 + 生成 ----------
