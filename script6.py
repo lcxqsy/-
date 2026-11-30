@@ -151,13 +151,17 @@ def _chunk_slides(slides, size=CHUNK_SIZE):
 
 
 def summarize(base_url, api_key, model, slides, progress_cb=None):
-    """分块提取知识点，再合并成完整复习总结。"""
+    """分块提取知识点，再合并成完整复习总结。
+
+    progress_cb(i, total, msg)：每提取一块前回调（i 从 1 开始）；合并阶段 i == total。
+    """
     chunks = _chunk_slides(slides)
+    total = len(chunks)
 
     summaries = []
     for i, chunk in enumerate(chunks, start=1):
         if progress_cb:
-            progress_cb(f"正在提取第 {i}/{len(chunks)} 部分…")
+            progress_cb(i, total, f"正在提取第 {i}/{total} 部分…")
         summaries.append(
             _chat(base_url, api_key, model, SYSTEM_PROMPT,
                   CHUNK_PROMPT.format(text=chunk))
@@ -167,7 +171,7 @@ def summarize(base_url, api_key, model, slides, progress_cb=None):
         return summaries[0]
 
     if progress_cb:
-        progress_cb("正在合并整理成完整复习总结…")
+        progress_cb(total, total, "正在合并整理成完整复习总结…")
     merged = "\n\n---\n\n".join(summaries)
     return _chat(base_url, api_key, model, SYSTEM_PROMPT,
                  MERGE_PROMPT.format(chunks=merged))
@@ -407,8 +411,58 @@ def build_anki_package(cards, deck_name="期末复习卡片"):
 
 st.set_page_config(page_title="期末复习助手", page_icon="📚", layout="wide")
 
+# ==================== 页面样式与装饰 ====================
+st.markdown(
+    """
+    <style>
+    /* 页面背景渐变 */
+    .stApp { background: linear-gradient(135deg, #f8faff 0%, #fdf2f8 100%); }
+    html, body, .stApp { font-family: "PingFang SC","Microsoft YaHei","Segoe UI",sans-serif; }
+
+    /* 主标题更醒目 */
+    h1 { font-weight: 900 !important; letter-spacing: .5px; }
+
+    /* 主要按钮：渐变 + 悬停上浮 */
+    .stButton > button[kind="primary"] {
+        background: linear-gradient(90deg,#6366f1,#a855f7) !important; color:#fff !important;
+        border:none !important; border-radius:12px !important; font-weight:700 !important;
+        box-shadow:0 4px 14px rgba(99,102,241,.25) !important;
+        transition:transform .15s ease, box-shadow .15s ease;
+    }
+    .stButton > button[kind="primary"]:hover { transform:translateY(-2px); box-shadow:0 8px 20px rgba(99,102,241,.35) !important; }
+    .stButton > button { border-radius:12px !important; font-weight:600 !important; }
+
+    /* 侧边栏白底 */
+    [data-testid="stSidebar"] { background:#ffffff; border-right:1px solid #eef0f5; }
+
+    /* 进度条渐变 */
+    .stProgress > div > div > div > div { background:linear-gradient(90deg,#6366f1,#a855f7) !important; }
+
+    /* 状态框圆角 */
+    [data-testid="stStatusWidget"] { border-radius:12px !important; }
+
+    /* 上传区虚线框 */
+    [data-testid="stFileUploaderDropzone"] { border-radius:14px !important; border:2px dashed #c7b8f0 !important; }
+
+    /* 标签页选中色 */
+    .stTabs [aria-selected="true"] { color:#7c3aed !important; }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
 st.title("📚 期末复习助手")
-st.caption("上传课件（PPT / PDF / 图片拍照），自动生成复习总结、练习题和记忆卡片。")
+st.caption("上传课件（PPT / PDF / 图片拍照），一键生成「复习总结 · 练习题 · 记忆卡片」✨")
+st.markdown(
+    """
+    <div style="display:flex; gap:10px; flex-wrap:wrap; margin:4px 0 12px 0;">
+        <span style="background:#eef2ff;color:#4f46e5;padding:6px 14px;border-radius:999px;font-size:14px;font-weight:600;">📄 知识点总结</span>
+        <span style="background:#fdf2f8;color:#db2777;padding:6px 14px;border-radius:999px;font-size:14px;font-weight:600;">📝 边学边练</span>
+        <span style="background:#ecfdf5;color:#059669;padding:6px 14px;border-radius:999px;font-size:14px;font-weight:600;">🃏 记忆卡片</span>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
 
 # ---------- 侧边栏：模型配置 ----------
 server_base_url = _secret("LLM_BASE_URL", "https://api.deepseek.com")
@@ -517,16 +571,23 @@ if uploaded:
             if not api_key:
                 st.error("请先在左侧填写 API Key")
             else:
-                status = st.empty()
                 try:
-                    result = summarize(
-                        base_url, api_key, model, all_slides,
-                        progress_cb=lambda msg: status.write(f"⏳ {msg}"),
-                    )
-                    status.empty()
+                    with st.status("📚 正在阅读课件、整理知识点…", expanded=True) as status:
+                        progress = st.progress(0.0)
+
+                        def cb(i, total, msg):
+                            progress.progress(i / total if total else 1.0)
+                            status.write(f"⏳ {msg}")
+
+                        result = summarize(
+                            base_url, api_key, model, all_slides, progress_cb=cb,
+                        )
+                        progress.progress(1.0)
+                        status.update(
+                            label="✅ 复习总结已生成！", state="complete", expanded=False
+                        )
                     st.session_state["summary"] = result
                 except Exception as e:
-                    status.empty()
                     st.error(f"生成失败：{e}")
 
 
@@ -568,20 +629,21 @@ if "summary" in st.session_state:
             if not api_key:
                 st.error("请先在左侧填写 API Key")
             else:
-                status = st.empty()
                 try:
-                    quiz = generate_quiz(
-                        base_url, api_key, model, summary, n=10,
-                        progress_cb=lambda msg: status.write(f"⏳ {msg}"),
-                    )
-                    status.empty()
+                    with st.status("🎲 正在根据知识点出题…", expanded=True) as status:
+                        quiz = generate_quiz(
+                            base_url, api_key, model, summary, n=10,
+                            progress_cb=lambda msg: status.write(f"⏳ {msg}"),
+                        )
+                        status.update(
+                            label="✅ 出题完成！", state="complete", expanded=False
+                        )
                     # 清掉旧的答题选项状态，避免串题
                     for k in list(st.session_state.keys()):
                         if k.startswith("mcq_"):
                             del st.session_state[k]
                     st.session_state["quiz"] = quiz
                 except Exception as e:
-                    status.empty()
                     st.error(f"出题失败：{e}")
 
         quiz = st.session_state.get("quiz")
@@ -629,18 +691,19 @@ if "summary" in st.session_state:
             if not api_key:
                 st.error("请先在左侧填写 API Key")
             else:
-                status = st.empty()
                 try:
-                    cards = generate_cards(
-                        base_url, api_key, model, summary, n=20,
-                        progress_cb=lambda msg: status.write(f"⏳ {msg}"),
-                    )
-                    status.empty()
+                    with st.status("🃏 正在制作记忆卡片…", expanded=True) as status:
+                        cards = generate_cards(
+                            base_url, api_key, model, summary, n=20,
+                            progress_cb=lambda msg: status.write(f"⏳ {msg}"),
+                        )
+                        status.update(
+                            label="✅ 卡片已生成！", state="complete", expanded=False
+                        )
                     st.session_state["cards"] = cards
                     st.session_state["card_i"] = 0
                     st.session_state["card_flipped"] = False
                 except Exception as e:
-                    status.empty()
                     st.error(f"生成卡片失败：{e}")
 
         cards = st.session_state.get("cards")
