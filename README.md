@@ -13,7 +13,7 @@ pip install -r requirements.txt
 streamlit run script6.py
 ```
 
-浏览器打开 http://localhost:8501，左侧填 API Key（默认 DeepSeek）后上传课件即可。
+浏览器打开 http://localhost:8501，左侧填 API Key（默认通义千问）后上传课件即可。
 
 > 图片 / 扫描版 PDF 需要用视觉大模型识别，见下方配置。
 
@@ -23,9 +23,9 @@ streamlit run script6.py
 
 ```toml
 # 文本模型（总结 / 出题 / 记忆卡片）
-LLM_BASE_URL = "https://api.deepseek.com"
+LLM_BASE_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1"
 LLM_API_KEY = "sk-你的key"
-LLM_MODEL = "deepseek-chat"
+LLM_MODEL = "qwen-plus"
 
 # 视觉模型（图片 / 扫描 PDF 识别；DeepSeek 不支持图片，需换视觉模型）
 VISION_BASE_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1"

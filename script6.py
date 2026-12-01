@@ -471,9 +471,9 @@ st.markdown(
 )
 
 # ---------- 侧边栏：模型配置 ----------
-server_base_url = _secret("LLM_BASE_URL", "https://api.deepseek.com")
+server_base_url = _secret("LLM_BASE_URL", "https://dashscope.aliyuncs.com/compatible-mode/v1")
 server_api_key = _secret("LLM_API_KEY", "")
-server_model = _secret("LLM_MODEL", "deepseek-chat")
+server_model = _secret("LLM_MODEL", "qwen-plus")
 
 with st.sidebar:
     st.header("⚙️ 模型配置")
@@ -487,7 +487,7 @@ with st.sidebar:
         base_url = st.text_input(
             "API 地址 (base_url)",
             value=server_base_url,
-            help="默认是 DeepSeek。其他服务填对应地址即可。",
+            help="默认是通义千问。其他服务填对应地址即可。",
         )
         api_key = st.text_input(
             "API Key",
