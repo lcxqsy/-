@@ -524,9 +524,23 @@ uploaded = st.file_uploader(
     "上传课件（PPT / PDF / 图片）",
     type=["pptx", "pdf", "png", "jpg", "jpeg", "webp", "bmp"],
     accept_multiple_files=True,
+    key="uploaded_files",
     help="可一次上传多个文件，会合并处理。旧版 .ppt 请先用 WPS/Office 另存为 .pptx；"
          "图片和扫描版 PDF 会用视觉大模型识别文字。",
 )
+
+# 清除按钮：清空已上传课件和所有生成内容，恢复初始界面
+if uploaded or "summary" in st.session_state:
+    if st.button("🗑️ 清除课件与生成内容", key="clear_all"):
+        for k in list(st.session_state.keys()):
+            if k.startswith("mcq_"):
+                del st.session_state[k]
+        for k in (
+            "summary", "quiz", "quiz_i", "quiz_score", "quiz_answered",
+            "cards", "card_i", "card_flipped", "main_tab", "uploaded_files",
+        ):
+            st.session_state.pop(k, None)
+        st.rerun()
 
 if uploaded:
     st.info(f"已选择 {len(uploaded)} 个文件")
