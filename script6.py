@@ -638,17 +638,20 @@ if "summary" in st.session_state:
                 try:
                     with st.status("🎲 正在根据知识点出题…", expanded=True) as status:
                         quiz = generate_quiz(
-                            base_url, api_key, model, summary, n=10,
+                            base_url, api_key, model, summary, n=3,
                             progress_cb=lambda msg: status.write(f"⏳ {msg}"),
                         )
                         status.update(
                             label="✅ 出题完成！", state="complete", expanded=False
                         )
-                    # 清掉旧的答题选项状态，避免串题
+                    # 清掉旧的答题状态，避免串题
                     for k in list(st.session_state.keys()):
                         if k.startswith("mcq_"):
                             del st.session_state[k]
                     st.session_state["quiz"] = quiz
+                    st.session_state["quiz_i"] = 0
+                    st.session_state["quiz_score"] = 0
+                    st.session_state["quiz_answered"] = False
                 except Exception as e:
                     st.error(f"出题失败：{e}")
 
@@ -656,39 +659,66 @@ if "summary" in st.session_state:
         if not quiz:
             st.info("点击上方「🎲 生成练习题」按钮，开始自测。")
         else:
-            st.caption(f"共 {len(quiz)} 题，请作答后提交批改。")
+            i = st.session_state.get("quiz_i", 0)
+            score = st.session_state.get("quiz_score", 0)
+            answered = st.session_state.get("quiz_answered", False)
 
-            answers = {}
-            for i, q in enumerate(quiz):
-                opts = q.get("options", [])
-                st.markdown(f"**第 {i + 1} 题. {q.get('question', '')}**")
-                if isinstance(opts, list) and opts:
-                    answers[i] = st.radio(
-                        "请选择", opts, key=f"mcq_{i}", index=None
-                    )
-                else:
-                    answers[i] = None
-                    st.warning("该题缺少选项，已跳过。")
-                st.write("")
+            q = quiz[i]
+            opts = q.get("options", [])
 
-            if st.button("✅ 提交答案", type="primary", key="submit_quiz"):
-                correct = 0
-                for i, q in enumerate(quiz):
-                    opts = q.get("options", [])
+            st.progress((i + (1 if answered else 0)) / len(quiz))
+            st.markdown(f"**第 {i + 1} / {len(quiz)} 题.** {q.get('question', '')}")
+
+            if isinstance(opts, list) and opts:
+                chosen = st.radio(
+                    "请选择", opts, key=f"mcq_{i}", index=None, disabled=answered
+                )
+            else:
+                chosen = None
+                st.warning("该题缺少选项，已跳过。")
+
+            if not answered:
+                if st.button(
+                    "✅ 提交答案", type="primary", key="submit_cur",
+                    disabled=(chosen is None),
+                ):
                     idx = _answer_index(q)
-                    correct_str = opts[idx] if isinstance(opts, list) and idx is not None else None
-                    chosen = answers.get(i)
-                    ok = correct_str is not None and chosen == correct_str
-                    if ok:
-                        correct += 1
-                        st.success(f"第 {i + 1} 题 ✅ 正确")
-                    else:
-                        st.error(
-                            f"第 {i + 1} 题 ❌ 正确答案：{correct_str or '（无）'}"
-                        )
-                    if q.get("explanation"):
-                        st.info(f"解析：{q['explanation']}")
-                st.metric("得分", f"{correct} / {len(quiz)}")
+                    correct_str = (
+                        opts[idx]
+                        if isinstance(opts, list) and idx is not None
+                        else None
+                    )
+                    if correct_str is not None and chosen == correct_str:
+                        st.session_state["quiz_score"] = score + 1
+                    st.session_state["quiz_answered"] = True
+                    st.rerun()
+            else:
+                idx = _answer_index(q)
+                correct_str = (
+                    opts[idx]
+                    if isinstance(opts, list) and idx is not None
+                    else None
+                )
+                ok = correct_str is not None and chosen == correct_str
+                if ok:
+                    st.success("✅ 正确！")
+                else:
+                    st.error(f"❌ 正确答案：{correct_str or '（无）'}")
+                if q.get("explanation"):
+                    st.info(f"解析：{q['explanation']}")
+
+                if i < len(quiz) - 1:
+                    if st.button("➡️ 下一题", type="primary", key="next_q"):
+                        st.session_state["quiz_i"] = i + 1
+                        st.session_state["quiz_answered"] = False
+                        st.rerun()
+                else:
+                    st.success("🎉 全部完成！")
+                    st.metric("得分", f"{score} / {len(quiz)}")
+                    if st.button("🔄 重新出题", key="redo_quiz"):
+                        for k in ("quiz", "quiz_i", "quiz_score", "quiz_answered"):
+                            st.session_state.pop(k, None)
+                        st.rerun()
 
     with tab_cards:
         st.markdown("Anki 式记忆卡片，碎片时间高效记忆。")
