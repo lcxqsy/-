@@ -1,6 +1,4 @@
-flask
-waitress
-markdown
+streamlit
 python-pptx
 python-docx
 requests

@@ -2,45 +2,46 @@
 
 上传课件（PPT / PDF / 图片拍照），一键生成**知识点总结**、**练习题**和**记忆卡片**。
 
-- 📄 上传 PPT / PDF / 图片，自动提取文字生成复习总结（可下载 Markdown / Word）
+- 📄 上传 PPT / PDF / 图片（拍照），自动提取文字生成复习总结
 - 📝 根据知识点自动出选择题，边学边练、答完即批改
 - 🃏 生成 Anki 式记忆卡片，网页翻卡 + 导出 `.apkg` 导入 Anki
-
-基于 **Flask + 原生网页**：加载时是动画进度条 + 状态提示，**页面不会变淡**。
 
 ## 本地运行
 
 ```bash
 pip install -r requirements.txt
-python app.py
+streamlit run script6.py
 ```
 
-浏览器打开 http://localhost:5000
+浏览器打开 http://localhost:8501，左侧填 API Key（默认 DeepSeek）后上传课件即可。
+
+> 图片 / 扫描版 PDF 需要用视觉大模型识别，见下方配置。
 
 ## 配置 API Key（可选）
 
-在环境变量里配置（本地可用 `.env` 或直接 `export`；线上在托管平台设置）：
+在 `.streamlit/secrets.toml` 里填（模板见 `.streamlit/secrets.toml.example`）：
 
-```bash
-export LLM_BASE_URL="https://api.deepseek.com"
-export LLM_API_KEY="sk-你的key"
-export LLM_MODEL="deepseek-chat"
+```toml
+# 文本模型（总结 / 出题 / 记忆卡片）
+LLM_BASE_URL = "https://api.deepseek.com"
+LLM_API_KEY = "sk-你的key"
+LLM_MODEL = "deepseek-chat"
 
-export VISION_BASE_URL="https://dashscope.aliyuncs.com/compatible-mode/v1"
-export VISION_API_KEY="sk-你的视觉key"
-export VISION_MODEL="qwen3-vl-plus"
+# 视觉模型（图片 / 扫描 PDF 识别；DeepSeek 不支持图片，需换视觉模型）
+VISION_BASE_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+VISION_API_KEY = "sk-你的视觉模型key"
+VISION_MODEL = "qwen3-vl-plus"
 ```
 
-配好后访客无需自己填 Key；不配则访客在页面左侧自己填。
+配好后访客无需自己填 Key；不配则访客在页面自己填。
 
-## 部署到公网（Render 免费）
+## 部署到公网（Streamlit Cloud）
 
-1. 把本项目推到一个 GitHub 仓库
-2. 打开 https://render.com 用 GitHub 登录
-3. **New → Web Service** → 选择本仓库
-4. Build command 填 `pip install -r requirements.txt`，Start command 填 `waitress-serve --host=0.0.0.0 --port=$PORT app:app`（或直接用仓库里的 Procfile）
-5. 在 **Environment** 里添加上面的 `LLM_*` / `VISION_*` 环境变量（放 API Key）
-6. 点 Deploy，几分钟后得到 `https://xxx.onrender.com` 网址
+1. 把本项目推到一个 GitHub 仓库（公开或私有均可）
+2. 打开 https://share.streamlit.io 用 GitHub 登录
+3. 「New app」→ 选择仓库/分支，**Main file path 填 `script6.py`**
+4. （可选）Settings → Secrets 里填上面的 key，实现访客免填 Key
+5. 点 Deploy，几分钟后得到 `xxx.streamlit.app` 网址
 
 ## 兼容的模型服务
 
@@ -55,5 +56,4 @@ export VISION_MODEL="qwen3-vl-plus"
 ## 说明
 
 - 只支持 `.pptx`（旧版 `.ppt` 请先另存为 `.pptx`）
-- 图片 / 扫描 PDF 用视觉大模型识别（DeepSeek 不支持图片）
-- 长任务用「后台线程 + 前端轮询」，免费托管平台的请求超时不影响生成
+- 图片识别：用视觉大模型（需支持图片的模型，如通义千问 VL）
