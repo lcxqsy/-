@@ -601,11 +601,15 @@ if uploaded:
 if "summary" in st.session_state:
     summary = st.session_state["summary"]
 
-    tab_summary, tab_quiz, tab_cards = st.tabs(
-        ["📄 复习总结", "📝 边学边练", "🃏 记忆卡片"]
+    active_tab = st.radio(
+        "导航",
+        ["📄 复习总结", "📝 边学边练", "🃏 记忆卡片"],
+        horizontal=True,
+        label_visibility="collapsed",
+        key="main_tab",
     )
 
-    with tab_summary:
+    if active_tab == "📄 复习总结":
         st.markdown(summary)
 
         st.download_button(
@@ -628,7 +632,7 @@ if "summary" in st.session_state:
         except Exception as e:
             st.warning(f"生成 Word 失败：{e}")
 
-    with tab_quiz:
+    elif active_tab == "📝 边学边练":
         st.markdown("根据知识点自动出题，边学边练、以练促记。")
 
         if st.button("🎲 生成练习题", key="gen_quiz"):
@@ -720,7 +724,7 @@ if "summary" in st.session_state:
                             st.session_state.pop(k, None)
                         st.rerun()
 
-    with tab_cards:
+    else:
         st.markdown("Anki 式记忆卡片，碎片时间高效记忆。")
 
         if st.button("🃏 生成记忆卡片", key="gen_cards"):
