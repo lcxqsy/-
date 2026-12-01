@@ -10,3 +10,6 @@ venv/
 
 # Streamlit 密钥 —— 千万不要提交到公开仓库！
 .streamlit/secrets.toml
+
+# 环境变量（含 API 密钥，绝不可提交）
+.env
